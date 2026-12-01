@@ -57,6 +57,7 @@ final class App: NSObject, NSApplicationDelegate {
     private var live: LiveCapture?
     private var liveMonitor: Timer?
     private var updateTimer: Timer?
+    private var menuTitles: [(NSMenuItem, String)] = []
     private let releaseItem = NSMenuItem()
     private var recorder: AudioCapture?
     private var recordingURL: URL?
@@ -104,6 +105,7 @@ final class App: NSObject, NSApplicationDelegate {
         catch { note = "Shortcut unavailable: " + error.localizedDescription }
         do { try api.start() } catch { note += " • API: " + error.localizedDescription }
         NotificationCenter.default.addObserver(self, selector: #selector(manualReleaseCheck), name: Notification.Name("LocalSTT.CheckRelease"), object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(refresh), name: Notification.Name("LocalSTT.InterfaceLanguageChanged"), object: nil)
         checkRelease()
         updateTimer = Timer.scheduledTimer(withTimeInterval: 3600, repeats: true) { [weak self] _ in
             Task { @MainActor in self?.checkRelease() }
@@ -112,23 +114,26 @@ final class App: NSObject, NSApplicationDelegate {
     }
 
     private func add(_ entry: NSMenuItem, _ title: String, _ action: Selector) {
-        entry.title = title
+        menuTitles.append((entry, title))
+        entry.title = MenuLanguage.text(title, in: defaults)
         entry.target = self
         entry.action = action
         menu.addItem(entry)
     }
 
-    private func refresh() {
+    @objc private func refresh() {
         let phase = session.phase
         if let message = keys.phaseChanged() { note = message }
-        status.title = note
+        for (entry, title) in menuTitles { entry.title = MenuLanguage.text(title, in: defaults) }
+        let localizedNote = MenuLanguage.text(note, in: defaults)
+        status.title = localizedNote
         releaseItem.isHidden = defaults.string(forKey: "newRelease") == nil
         item.button?.image = statusIcon
         item.button?.imagePosition = .imageLeading
         item.button?.title = phase == .recording ? "●" : phase == .recognizing || phase == .delivering ? "…" : ""
-        item.button?.setAccessibilityLabel("LocalSTT, " + note)
-        item.button?.toolTip = note
-        toggleItem.title = (phase == .recording ? "Stop and transcribe" : "Start recording")
+        item.button?.setAccessibilityLabel("LocalSTT, " + localizedNote)
+        item.button?.toolTip = localizedNote
+        toggleItem.title = MenuLanguage.text(phase == .recording ? "Stop and transcribe" : "Start recording", in: defaults)
         toggleItem.isEnabled = phase == .idle || phase == .recording
         cleanupItem.isEnabled = phase == .idle
         commandItem.isEnabled = phase == .idle && (defaults.object(forKey: "commandsEnabled") as? Bool ?? true)

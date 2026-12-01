@@ -1,12 +1,12 @@
 #!/bin/bash
-# Builds dist/LocalSTT-v1.0.0-macos-arm64.dmg and its SHA-256 sidecar.
+# Builds dist/LocalSTT-v1.0.1-macos-arm64.dmg and its SHA-256 sidecar.
 set -euo pipefail
 export LC_ALL=C
 umask 022
 root=$(cd "$(dirname "$0")/.." && pwd -P)
 release="$root/macos/release"
 work="$root/macos/engine/.work"
-tag=macos-v1.0.0
+tag=macos-v1.0.1
 version=${tag#macos-v}
 name="LocalSTT-v$version-macos-arm64.dmg"
 out=${LOCALSTT_RELEASE_DIR:-"$root/dist"}
